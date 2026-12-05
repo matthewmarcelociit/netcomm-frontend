@@ -7,72 +7,8 @@ import ProductsTable from "../components/ProductsTable.svelte";
     <div class="page-header">
         <div class="page-title">
             <h1>Product listing</h1>
-            <p>Keep your shelves ready. Manage every game in one place.</p>
-        </div>
-        <div style="display: flex; gap: 12px;">
-            <button
-                type="button"
-                onclick="exportProductsCSV()"
-                class="btn btn-secondary"
-            >
-                <i class="ph ph-download-simple"></i> Export CSV
-            </button>
-            <button
-                type="button"
-                onclick="openCreateModal()"
-                class="btn btn-primary"
-            >
-                + Add product
-            </button>
+            <p>Inventory from the connected server.</p>
         </div>
     </div>
-
-    <!-- 4 Summary Cards -->
-    <div class="grid-4">
-        <div class="card">
-            <div class="metric-label">Total products</div>
-            <div style="display: flex; align-items: baseline; gap: 10px;">
-                <div class="metric-value" id="statTotal">
-                    8
-                </div>
-                <span style="font-size: 12px; color: var(--text-muted);">
-                    Across 3 platforms
-                </span>
-            </div>
-        </div>
-        <div class="card">
-            <div class="metric-label">In stock</div>
-            <div style="display: flex; align-items: baseline; gap: 10px;">
-                <div class="metric-value" id="statInStock">
-                    4
-                </div>
-                <span style="font-size: 12px; color: var(--text-muted);">
-                    Ready to sell
-                </span>
-            </div>
-        </div>
-        <div class="card card-purple">
-            <div class="metric-label">Low stock</div>
-            <div style="display: flex; align-items: baseline; gap: 10px;">
-                <div class="metric-value" id="statLowStock">
-                    3
-                </div>
-                <span style="font-size: 12px; color: var(--text-muted);">
-                    5 units or fewer
-                </span>
-            </div>
-        </div>
-        <div class="card">
-            <div class="metric-label">Out of stock</div>
-            <div style="display: flex; align-items: baseline; gap: 10px;">
-                <div class="metric-value" id="statOutStock">
-                    1
-                </div>
-                <span style="font-size: 12px; color: var(--text-muted);">
-                    Restock needed
-                </span>
-            </div>
-        </div>
-    </div>
-    <ProductsTable />
+    <ProductsTable client:load />
 </BaseLayout>

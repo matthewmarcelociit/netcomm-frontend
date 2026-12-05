@@ -38,6 +38,16 @@ All commands are run from the root of the project, from a terminal:
 | `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
 
+## Backend API
+
+The inventory page and POS catalog read products from the server's
+`GET /api/inventory` endpoint. By default, the frontend requests
+`http://192.168.0.102:6767/api`. To use another API URL, copy `.env.example` to
+`.env` and set `PUBLIC_API_URL` to the server's API base URL.
+
+The current server does not provide sales or order endpoints, so checkout is
+disabled and dashboard sales data is not connected.
+
 ## 👀 Want to learn more?
 
 Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).

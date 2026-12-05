@@ -1,5 +1,5 @@
 <div style="margin-bottom: 16px;">
-    <a href="game-catalog.html" class="tx-link" style="font-size: 13px;">
+    <a href="/pos" class="tx-link" style="font-size: 13px;">
         ← Back to game catalog
     </a>
 </div>
@@ -47,15 +47,16 @@
                 <div
                     id="custIdDisplay"
                     class="cust-id-badge"
-                    title="Auto-generated Customer ID"
+                    title="Customer IDs are assigned by the server when checkout is connected."
                 >
-                    CUST-001
+                    —
                 </div>
                 <input
                     type="text"
                     id="custName"
                     class="input-control"
                     placeholder="Customer Name (leave blank for Walk-in)"
+                    disabled
                 />
             </div>
         </div>
@@ -67,28 +68,28 @@
                 <button
                     type="button"
                     class="pay-btn selected"
-                    onclick="selectPayment(this, 'Cash')"
+                    disabled
                 >
                     Cash
                 </button>
                 <button
                     type="button"
                     class="pay-btn"
-                    onclick="selectPayment(this, 'Card')"
+                    disabled
                 >
                     Card
                 </button>
                 <button
                     type="button"
                     class="pay-btn"
-                    onclick="selectPayment(this, 'GCash')"
+                    disabled
                 >
                     GCash
                 </button>
                 <button
                     type="button"
                     class="pay-btn"
-                    onclick="selectPayment(this, 'PayPal')"
+                    disabled
                 >
                     PayPal
                 </button>
@@ -127,29 +128,22 @@
             </div>
             <button
                 type="button"
-                onclick="placeOrder()"
                 class="btn btn-primary"
                 style="width: 100%; justify-content: center;"
+                disabled
             >
-                Place Order
+                Checkout unavailable
             </button>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px;">
+                The server does not yet provide an order endpoint. No order
+                will be submitted or recorded.
+            </p>
         </div>
     </div>
 </div>
 <script lang="js">
     const CART_KEY = "gamestore-cart";
     const TAX_RATE = 0.12;
-    let selectedPayment = "Cash";
-    let customerCount = parseInt(
-        localStorage.getItem("gamestore-customer-count") || "0",
-        10,
-    );
-
-    const PLATFORMS = {
-        "PlayStation 5": { badge: "PS5", sku: "PS5" },
-        "Nintendo Switch": { badge: "SWITCH 1", sku: "NSW" },
-        "Nintendo Switch 2": { badge: "SWITCH 2", sku: "NSW2" },
-    };
 
     const byId = (id) => document.getElementById(id);
     const money = (n) =>
@@ -159,22 +153,6 @@
             maximumFractionDigits: 2,
         });
     const plural = (n) => n + (n === 1 ? " item" : " items");
-
-    function formatCustomerId(num) {
-        return "CUST-" + String(num).padStart(3, "0");
-    }
-
-    function updateCustomerIdDisplay() {
-        byId("custIdDisplay").textContent = formatCustomerId(customerCount + 1);
-    }
-
-    function selectPayment(btn, method) {
-        document
-            .querySelectorAll(".pay-btn")
-            .forEach((b) => b.classList.remove("selected"));
-        btn.classList.add("selected");
-        selectedPayment = method;
-    }
 
     function loadCart() {
         try {
@@ -199,14 +177,10 @@
               <td class="item-qty"></td>
               <td class="item-total" style="text-align: right; font-weight: 600;"></td>`;
 
-        const platform = PLATFORMS[item.platform] || {
-            badge: item.platform || "GAME",
-            sku: "GAME",
-        };
         row.querySelector(".item-title").textContent = item.title;
-        row.querySelector(".badge").textContent = platform.badge;
+        row.querySelector(".badge").textContent = item.platform || "GAME";
         row.querySelector(".item-sku").textContent =
-            "SKU " + platform.sku + "-" + key.toUpperCase();
+            "Product ID " + key;
         row.querySelector(".item-price").textContent = money(item.price);
         row.querySelector(".item-qty").textContent = item.qty;
         row.querySelector(".item-total").textContent = money(
@@ -242,37 +216,12 @@
         byId("totalValue").textContent = money(subtotal + tax);
     }
 
-    function placeOrder() {
-        const cart = loadCart();
-        if (Object.keys(cart).length === 0) {
-            alert("Your cart is empty!");
-            return;
-        }
-
-        const custId = formatCustomerId(customerCount + 1);
-        const custName = byId("custName").value.trim() || "Walk-in customer";
-
-        alert(
-            `Order Confirmed!\nCustomer ID: ${custId}\nCustomer Name: ${custName}\nPayment Method: ${selectedPayment}\n\n(Connect backend POST & receipt printout here!!)`,
-        );
-
-        customerCount += 1;
-        localStorage.setItem("gamestore-customer-count", customerCount);
-        localStorage.removeItem(CART_KEY);
-
-        byId("custName").value = "";
-        updateCustomerIdDisplay();
-        renderCartPage();
-    }
-
     window.addEventListener("storage", (e) => {
         if (e.key === CART_KEY || e.key === null) renderCartPage();
     });
     window.addEventListener("pageshow", () => {
-        updateCustomerIdDisplay();
         renderCartPage();
     });
 
-    updateCustomerIdDisplay();
     renderCartPage();
 </script>
