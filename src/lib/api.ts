@@ -1,12 +1,12 @@
 export interface InventoryProduct {
-    id: number;
+    id: string;
     name: string;
     platform: string;
     stock: number;
     price: number;
 }
 
-interface InventoryRecord {
+interface LegacyInventoryRecord {
     Prod_id: number | string;
     Prod_name: string;
     Platform: string | null;
@@ -14,11 +14,35 @@ interface InventoryRecord {
     U_price: number | string;
 }
 
+interface InventoryRecord {
+    sku: string;
+    name: string;
+    platform: string | null;
+    stock: number | string;
+    price: number | string;
+}
+
 const apiBaseUrl = (
     import.meta.env.PUBLIC_API_URL || "http://192.168.0.102:6767/api"
 ).replace(/\/+$/, "");
 
 function isInventoryRecord(value: unknown): value is InventoryRecord {
+    if (typeof value !== "object" || value === null) return false;
+
+    const record = value as Record<string, unknown>;
+    return (
+        typeof record.sku === "string" &&
+        record.sku.length > 0 &&
+        typeof record.name === "string" &&
+        (typeof record.platform === "string" || record.platform === null) &&
+        (typeof record.stock === "number" || typeof record.stock === "string") &&
+        (typeof record.price === "number" || typeof record.price === "string")
+    );
+}
+
+function isLegacyInventoryRecord(
+    value: unknown,
+): value is LegacyInventoryRecord {
     if (typeof value !== "object" || value === null) return false;
 
     const record = value as Record<string, unknown>;
@@ -41,17 +65,28 @@ export async function fetchInventory(): Promise<InventoryProduct[]> {
     }
 
     const data: unknown = await response.json();
-    if (!Array.isArray(data) || !data.every(isInventoryRecord)) {
+    if (
+        !Array.isArray(data) ||
+        !data.every(
+            (record) =>
+                isInventoryRecord(record) || isLegacyInventoryRecord(record),
+        )
+    ) {
         throw new Error("The inventory API returned an unexpected response.");
     }
 
     return data.map((record) => {
-        const id = Number(record.Prod_id);
-        const stock = Number(record.Stock_no);
-        const price = Number(record.U_price);
+        const isCurrentRecord = isInventoryRecord(record);
+        const id = isCurrentRecord ? record.sku : String(record.Prod_id);
+        const name = isCurrentRecord ? record.name : record.Prod_name;
+        const platform = isCurrentRecord ? record.platform : record.Platform;
+        const stock = Number(
+            isCurrentRecord ? record.stock : record.Stock_no,
+        );
+        const price = Number(isCurrentRecord ? record.price : record.U_price);
 
         if (
-            !Number.isInteger(id) ||
+            (!isCurrentRecord && !Number.isInteger(Number(record.Prod_id))) ||
             !Number.isInteger(stock) ||
             !Number.isFinite(price)
         ) {
@@ -60,8 +95,8 @@ export async function fetchInventory(): Promise<InventoryProduct[]> {
 
         return {
             id,
-            name: record.Prod_name,
-            platform: record.Platform || "Unspecified",
+            name,
+            platform: platform || "Unspecified",
             stock,
             price,
         };
