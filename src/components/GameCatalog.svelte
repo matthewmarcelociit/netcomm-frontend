@@ -194,8 +194,8 @@
 {/if}
 
 <p class="catalog-message">
-    Cart contents are temporarily stored in this browser. Checkout is disabled
-    until the server provides an order endpoint.
+    Cart choices are saved in this browser. Checkout creates a local receipt
+    and does not record a sale or update server stock.
 </p>
 
 <style>

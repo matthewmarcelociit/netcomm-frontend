@@ -3,217 +3,1023 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
 <BaseLayout>
-    <div style="margin-bottom: 16px;">
-        <a href="/pos" class="tx-link" style="font-size: 13px;">
-            ← Back to game catalog
-        </a>
-    </div>
-
-    <div class="page-header">
-        <div class="page-title">
-            <h1>Checkout</h1>
-            <p>Review items, record customer info, and select payment mode.</p>
+    <div class="checkout-shell">
+        <div class="checkout-back no-print">
+            <a href="/pos" class="tx-link">← Back to game catalog</a>
         </div>
-    </div>
 
-    <div class="grid-2-1">
-        <!-- Left Column -->
-        <div style="display: flex; flex-direction: column; gap: 24px;">
-            <div class="card">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 16px;">
-                    <h3>Items</h3>
-                    <span
-                        id="itemCount"
-                        style="font-size: 13px; color: var(--text-muted);"
-                    >
-                        0 items
-                    </span>
-                </div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Product</th>
-                            <th>Unit price</th>
-                            <th>Qty</th>
-                            <th style="text-align: right;">Price</th>
-                        </tr>
-                    </thead>
-                    <tbody id="cartRows"></tbody>
-                </table>
-                <div style="font-size: 12px; color: var(--text-muted); margin-top: 16px;">
-                    All items sold in new condition.
-                </div>
+        <div class="page-header">
+            <div class="page-title">
+                <h1>Checkout</h1>
+                <p>Review your cart against the latest store inventory.</p>
             </div>
+        </div>
 
-            <!-- Customer Info Card -->
-            <div class="card">
-                <h3 style="margin-bottom: 12px;">Customer Information</h3>
-                <div style="display: grid; grid-template-columns: auto 1fr; gap: 12px;">
-                    <div
-                        id="custIdDisplay"
-                        class="cust-id-badge"
-                        title="Customer IDs are assigned by the server when checkout is connected."
-                    >
-                        —
+        <p class="checkout-note no-print">
+            This creates a local receipt only. It does not record a sale or change
+            stock on the server.
+        </p>
+        <p id="inventoryStatus" class="checkout-status" role="status">
+            Connecting to store inventory…
+        </p>
+        <button id="retryInventory" class="btn btn-secondary no-print" hidden>
+            Retry inventory connection
+        </button>
+        <p id="checkoutError" class="checkout-error no-print" role="alert" hidden>
+        </p>
+
+        <div id="checkoutPanel" class="grid-2-1">
+            <div class="checkout-main-column">
+                <section class="card">
+                    <div class="checkout-section-heading">
+                        <h2>Items</h2>
+                        <span id="itemCount" class="checkout-muted">0 items</span>
                     </div>
+                    <div class="checkout-table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Unit price</th>
+                                    <th>Qty</th>
+                                    <th>Total</th>
+                                    <th><span class="sr-only">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="cartRows"></tbody>
+                        </table>
+                    </div>
+                    <p class="checkout-muted checkout-footnote">
+                        Prices and available quantities are refreshed from the server
+                        before a receipt is created.
+                    </p>
+                </section>
+
+                <section class="card">
+                    <h2 class="checkout-card-title">Customer information</h2>
+                    <label class="checkout-label" for="custName">
+                        Customer name
+                    </label>
                     <input
                         type="text"
                         id="custName"
-                        class="input-control"
-                        placeholder="Customer Name (leave blank for Walk-in)"
-                        disabled
+                        class="input-control checkout-input"
+                        placeholder="Leave blank for Walk-in"
+                        autocomplete="name"
+                        maxlength="100"
                     />
-                </div>
+                </section>
+
+                <section class="card">
+                    <h2 class="checkout-card-title">Payment method</h2>
+                    <div
+                        id="paymentOptions"
+                        class="pay-options"
+                        role="group"
+                        aria-label="Payment method"
+                    >
+                        <button
+                            type="button"
+                            class="pay-btn selected"
+                            data-payment="Cash"
+                            aria-pressed="true"
+                        >
+                            Cash
+                        </button>
+                        <button
+                            type="button"
+                            class="pay-btn"
+                            data-payment="Card"
+                            aria-pressed="false"
+                        >
+                            Card
+                        </button>
+                        <button
+                            type="button"
+                            class="pay-btn"
+                            data-payment="GCash"
+                            aria-pressed="false"
+                        >
+                            GCash
+                        </button>
+                        <button
+                            type="button"
+                            class="pay-btn"
+                            data-payment="PayPal"
+                            aria-pressed="false"
+                        >
+                            PayPal
+                        </button>
+                    </div>
+                </section>
             </div>
 
-            <!-- Payment Method Card -->
-            <div class="card">
-                <h3 style="margin-bottom: 16px;">Payment Method</h3>
-                <div class="pay-options">
-                    <button type="button" class="pay-btn selected" disabled>
-                        Cash
-                    </button>
-                    <button type="button" class="pay-btn" disabled>
-                        Card
-                    </button>
-                    <button type="button" class="pay-btn" disabled>
-                        GCash
-                    </button>
-                    <button type="button" class="pay-btn" disabled>
-                        PayPal
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Right Column -->
-        <div style="display: flex; flex-direction: column; gap: 24px;">
-            <div class="card">
-                <h3 style="margin-bottom: 16px;">Order summary</h3>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px;">
-                    <span id="subtotalLabel" style="color: var(--text-muted);">
-                        Subtotal (0 items)
-                    </span>
+            <aside class="card checkout-summary">
+                <h2 class="checkout-card-title">Order summary</h2>
+                <div class="checkout-total-row">
+                    <span id="subtotalLabel">Subtotal (0 items)</span>
                     <span id="subtotalValue">Php 0.00</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px;">
-                    <span style="color: var(--text-muted);">Discount</span>
+                <div class="checkout-total-row">
+                    <span>Discount</span>
                     <span>Php 0.00</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 14px;">
-                    <span style="color: var(--text-muted);">
-                        Sales tax (12%)
-                    </span>
+                <div class="checkout-total-row">
+                    <span>Sales tax (12%)</span>
                     <span id="taxValue">Php 0.00</span>
                 </div>
-                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 16px 0;" />
-                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px;">
-                    <strong>Total price</strong>
-                    <span
-                        id="totalValue"
-                        class="metric-value"
-                        style="font-size: 26px;"
-                    >
-                        Php 0.00
-                    </span>
+                <hr />
+                <div class="checkout-total-row checkout-grand-total">
+                    <strong>Total</strong>
+                    <strong id="totalValue">Php 0.00</strong>
                 </div>
                 <button
+                    id="createReceipt"
                     type="button"
-                    class="btn btn-primary"
-                    style="width: 100%; justify-content: center;"
+                    class="btn btn-primary checkout-submit"
                     disabled
                 >
-                    Checkout unavailable
+                    Create local receipt
                 </button>
-                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px;">
-                    The server does not yet provide an order endpoint. No order
-                    will be submitted or recorded.
+                <p class="checkout-muted checkout-footnote">
+                    Stock and prices are checked again before creating the receipt.
+                </p>
+            </aside>
+        </div>
+
+        <section
+            id="receiptPanel"
+            class="card receipt-card"
+            aria-labelledby="receiptHeading"
+            hidden
+        >
+            <div id="receiptPaper" class="receipt-paper">
+                <h2 id="receiptHeading">GLHF Game Store</h2>
+                <p class="receipt-subtitle">Sales receipt</p>
+                <dl class="receipt-details">
+                    <div><dt>Receipt</dt><dd id="receiptNumber"></dd></div>
+                    <div><dt>Date</dt><dd id="receiptDate"></dd></div>
+                    <div><dt>Customer</dt><dd id="receiptCustomer"></dd></div>
+                    <div><dt>Payment</dt><dd id="receiptPayment"></dd></div>
+                </dl>
+                <table class="receipt-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Qty</th>
+                            <th>Price</th>
+                        </tr>
+                    </thead>
+                    <tbody id="receiptRows"></tbody>
+                </table>
+                <div class="receipt-totals">
+                    <div><span>Subtotal</span><span id="receiptSubtotal"></span></div>
+                    <div><span>Sales tax (12%)</span><span id="receiptTax"></span></div>
+                    <div class="receipt-grand-total">
+                        <strong>Total</strong><strong id="receiptTotal"></strong>
+                    </div>
+                </div>
+                <p class="receipt-disclaimer">
+                    LOCAL RECEIPT ONLY — this is not a server-recorded sale and
+                    server stock has not been changed.
                 </p>
             </div>
-        </div>
+            <div class="receipt-actions no-print">
+                <button id="printReceipt" type="button" class="btn btn-primary">
+                    <i class="ph ph-printer"></i> Print / Save as PDF
+                </button>
+                <a href="/pos" class="btn btn-secondary">Start another cart</a>
+            </div>
+        </section>
     </div>
-    <script lang="js">
+
+    <script>
+        import { fetchInventory, type InventoryProduct } from "../lib/api";
+
         const CART_KEY = "gamestore-cart";
         const TAX_RATE = 0.12;
 
-        const byId = (id) => document.getElementById(id);
-        const money = (n) =>
+        interface CartLine {
+            sku: string;
+            quantity: number;
+            product?: InventoryProduct;
+            snapshot: SavedCartItem;
+        }
+
+        interface SavedCartItem {
+            qty: number;
+            title?: string;
+            platform?: string;
+            price?: number;
+            stock?: number;
+        }
+
+        function byId<T extends HTMLElement>(id: string): T {
+            const element = document.getElementById(id);
+            if (!element) throw new Error(`Missing checkout element: ${id}`);
+            return element as T;
+        }
+
+        const inventoryStatus = byId<HTMLParagraphElement>("inventoryStatus");
+        const checkoutError = byId<HTMLParagraphElement>("checkoutError");
+        const retryInventory = byId<HTMLButtonElement>("retryInventory");
+        const cartRows = byId<HTMLTableSectionElement>("cartRows");
+        const itemCount = byId<HTMLSpanElement>("itemCount");
+        const subtotalLabel = byId<HTMLSpanElement>("subtotalLabel");
+        const subtotalValue = byId<HTMLSpanElement>("subtotalValue");
+        const taxValue = byId<HTMLSpanElement>("taxValue");
+        const totalValue = byId<HTMLElement>("totalValue");
+        const createReceiptButton =
+            byId<HTMLButtonElement>("createReceipt");
+        const checkoutPanel = byId<HTMLDivElement>("checkoutPanel");
+        const receiptPanel = byId<HTMLElement>("receiptPanel");
+
+        let inventory: InventoryProduct[] = [];
+        let inventoryReady = false;
+        let selectedPayment = "Cash";
+        let submitting = false;
+
+        const money = (amount: number) =>
             "Php " +
-            n.toLocaleString("en-PH", {
+            amount.toLocaleString("en-PH", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
             });
-        const plural = (n) => n + (n === 1 ? " item" : " items");
+        const plural = (count: number) =>
+            count + (count === 1 ? " item" : " items");
 
-        function loadCart() {
+        function readCart(): Record<string, SavedCartItem> {
+            const raw = localStorage.getItem(CART_KEY);
+            if (!raw) return {};
+
+            let parsed: unknown;
             try {
-                const data = JSON.parse(localStorage.getItem(CART_KEY));
-                return data && typeof data === "object" ? data : {};
-            } catch (e) {
-                return {};
+                parsed = JSON.parse(raw);
+            } catch {
+                throw new Error("The saved cart is not valid JSON.");
             }
+
+            if (
+                typeof parsed !== "object" ||
+                parsed === null ||
+                Array.isArray(parsed)
+            ) {
+                throw new Error("The saved cart has an invalid format.");
+            }
+
+            const cart: Record<string, SavedCartItem> = {};
+            for (const [sku, value] of Object.entries(parsed)) {
+                if (typeof value !== "object" || value === null) {
+                    throw new Error("A saved cart item has an invalid format.");
+                }
+                const item = value as Record<string, unknown>;
+                const quantity = item.qty;
+                const title = item.title;
+                const platform = item.platform;
+                const price = item.price;
+                const stock = item.stock;
+                if (
+                    typeof quantity !== "number" ||
+                    !Number.isInteger(quantity) ||
+                    quantity <= 0
+                ) {
+                    throw new Error(`The saved quantity for ${sku} is invalid.`);
+                }
+                if (
+                    (title !== undefined && typeof title !== "string") ||
+                    (platform !== undefined &&
+                        typeof platform !== "string") ||
+                    (price !== undefined &&
+                        (typeof price !== "number" ||
+                            !Number.isFinite(price))) ||
+                    (stock !== undefined &&
+                        (typeof stock !== "number" ||
+                            !Number.isInteger(stock)))
+                ) {
+                    throw new Error(`The saved product data for ${sku} is invalid.`);
+                }
+                const savedItem: SavedCartItem = { qty: quantity };
+                if (typeof title === "string") savedItem.title = title;
+                if (typeof platform === "string")
+                    savedItem.platform = platform;
+                if (typeof price === "number") savedItem.price = price;
+                if (typeof stock === "number") savedItem.stock = stock;
+                cart[sku] = savedItem;
+            }
+            return cart;
         }
 
-        function buildRow(key, item) {
-            const row = document.createElement("tr");
-            row.innerHTML = `
-                  <td>
-                    <div class="item-title" style="font-weight: 600;"></div>
-                    <div style="margin-top: 4px;">
-                      <span class="badge badge-pending" style="font-size: 10px;"></span>
-                      <span class="item-sku" style="font-size: 11px; color: var(--text-muted); margin-left: 6px;"></span>
-                    </div>
-                  </td>
-                  <td class="item-price"></td>
-                  <td class="item-qty"></td>
-                  <td class="item-total" style="text-align: right; font-weight: 600;"></td>`;
+        function saveCart(cart: Record<string, SavedCartItem>) {
+            localStorage.setItem(CART_KEY, JSON.stringify(cart));
+        }
 
-            row.querySelector(".item-title").textContent = item.title;
-            row.querySelector(".badge").textContent = item.platform || "GAME";
-            row.querySelector(".item-sku").textContent = "Product ID " + key;
-            row.querySelector(".item-price").textContent = money(item.price);
-            row.querySelector(".item-qty").textContent = item.qty;
-            row.querySelector(".item-total").textContent = money(
-                item.price * item.qty,
+        function getCartLines(products: InventoryProduct[]): CartLine[] {
+            const productsBySku = new Map(
+                products.map((product) => [product.id, product]),
+            );
+            return Object.entries(readCart()).map(([sku, snapshot]) => ({
+                sku,
+                quantity: snapshot.qty,
+                product: productsBySku.get(sku),
+                snapshot,
+            }));
+        }
+
+        function lineIssue(line: CartLine): string {
+            if (!inventoryReady) return "";
+            if (!line.product) {
+                return `${line.sku} is no longer available in server inventory.`;
+            }
+            if (line.product.stock < line.quantity) {
+                return `${line.product.name}: only ${line.product.stock} available; reduce quantity or remove it.`;
+            }
+            if (line.product.price < 0) {
+                return `${line.product.name} has an invalid server price.`;
+            }
+            return "";
+        }
+
+        function calculateTotals(lines: CartLine[]) {
+            const quantity = lines.reduce(
+                (total, line) => total + line.quantity,
+                0,
+            );
+            const subtotal = lines.reduce(
+                (total, line) =>
+                    total +
+                    (line.product?.price ?? line.snapshot.price ?? 0) *
+                        line.quantity,
+                0,
+            );
+            const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
+            return { quantity, subtotal, tax, total: subtotal + tax };
+        }
+
+        function setError(message: string) {
+            checkoutError.textContent = message;
+            checkoutError.hidden = !message;
+        }
+
+        function renderCart() {
+            cartRows.replaceChildren();
+            setError("");
+
+            let lines: CartLine[];
+            try {
+                lines = getCartLines(inventoryReady ? inventory : []);
+            } catch (cause) {
+                const message =
+                    cause instanceof Error
+                        ? cause.message
+                        : "Unable to read the saved cart.";
+                setError(message);
+                createReceiptButton.disabled = true;
+                return;
+            }
+
+            const totals = calculateTotals(lines);
+            itemCount.textContent = plural(totals.quantity);
+            subtotalLabel.textContent =
+                "Subtotal (" + plural(totals.quantity) + ")";
+            subtotalValue.textContent = money(totals.subtotal);
+            taxValue.textContent = money(totals.tax);
+            totalValue.textContent = money(totals.total);
+
+            if (lines.length === 0) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                cell.colSpan = 5;
+                cell.className = "checkout-empty";
+                cell.textContent = "Your cart is empty. Add products from the catalog.";
+                row.append(cell);
+                cartRows.append(row);
+                createReceiptButton.disabled = true;
+                return;
+            }
+
+            let issue = "";
+            for (const line of lines) {
+                const currentIssue = lineIssue(line);
+                if (currentIssue) issue = issue || currentIssue;
+                cartRows.append(buildCartRow(line));
+            }
+            if (issue) setError(issue);
+            createReceiptButton.disabled =
+                !inventoryReady || Boolean(issue) || submitting;
+        }
+
+        function buildCartRow(line: CartLine): HTMLTableRowElement {
+            const row = document.createElement("tr");
+            const productCell = document.createElement("td");
+            const productName = document.createElement("strong");
+            const productSku = document.createElement("small");
+            productName.textContent =
+                line.product?.name ?? line.snapshot.title ?? "Product unavailable";
+            productSku.textContent = line.snapshot.platform
+                ? `${line.snapshot.platform} · ${line.sku}`
+                : line.sku;
+            productCell.append(productName, productSku);
+
+            const priceCell = document.createElement("td");
+            const price = line.product?.price ?? line.snapshot.price;
+            priceCell.textContent =
+                price === undefined ? "—" : money(price);
+
+            const quantityCell = document.createElement("td");
+            const quantityInput = document.createElement("input");
+            quantityInput.type = "number";
+            quantityInput.className = "checkout-quantity";
+            quantityInput.min = "1";
+            quantityInput.max = String(
+                line.product?.stock ??
+                    line.snapshot.stock ??
+                    line.quantity,
+            );
+            quantityInput.value = String(line.quantity);
+            quantityInput.dataset.sku = line.sku;
+            quantityInput.setAttribute(
+                "aria-label",
+                `Quantity for ${line.product?.name ?? line.snapshot.title ?? line.sku}`,
+            );
+            quantityCell.append(quantityInput);
+
+            const totalCell = document.createElement("td");
+            totalCell.className = "checkout-line-total";
+            totalCell.textContent =
+                price === undefined
+                    ? "—"
+                    : money(price * line.quantity);
+
+            const actionCell = document.createElement("td");
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "checkout-remove";
+            removeButton.dataset.removeSku = line.sku;
+            removeButton.textContent = "Remove";
+            removeButton.setAttribute(
+                "aria-label",
+                `Remove ${line.product?.name ?? line.snapshot.title ?? line.sku}`,
+            );
+            actionCell.append(removeButton);
+
+            row.append(
+                productCell,
+                priceCell,
+                quantityCell,
+                totalCell,
+                actionCell,
             );
             return row;
         }
 
-        function renderCartPage() {
-            const cart = loadCart();
-            const rows = byId("cartRows");
-            let count = 0;
-            let subtotal = 0;
+        async function loadInventory() {
+            inventoryReady = false;
+            retryInventory.hidden = true;
+            createReceiptButton.disabled = true;
+            inventoryStatus.textContent = "Connecting to store inventory…";
+            setError("");
+            renderCart();
 
-            rows.innerHTML = "";
-            Object.keys(cart).forEach((key) => {
-                const item = cart[key];
-                rows.appendChild(buildRow(key, item));
-                count += item.qty;
-                subtotal += item.price * item.qty;
-            });
-
-            if (count === 0) {
-                rows.innerHTML =
-                    '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Your cart is empty. Add a game from the game catalog.</td></tr>';
+            try {
+                inventory = await fetchInventory();
+                inventoryReady = true;
+                inventoryStatus.textContent =
+                    "Live inventory connected. Current prices and stock are shown below.";
+                renderCart();
+            } catch (cause) {
+                const message =
+                    cause instanceof Error
+                        ? cause.message
+                        : "Unable to load store inventory.";
+                inventoryStatus.textContent =
+                    "Could not connect to store inventory.";
+                renderCart();
+                setError(message);
+                retryInventory.hidden = false;
             }
-
-            const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
-            byId("itemCount").textContent = plural(count);
-            byId("subtotalLabel").textContent =
-                "Subtotal (" + plural(count) + ")";
-            byId("subtotalValue").textContent = money(subtotal);
-            byId("taxValue").textContent = money(tax);
-            byId("totalValue").textContent = money(subtotal + tax);
         }
 
-        window.addEventListener("storage", (e) => {
-            if (e.key === CART_KEY || e.key === null) renderCartPage();
-        });
-        window.addEventListener("pageshow", () => {
-            renderCartPage();
-        });
+        async function createLocalReceipt() {
+            if (submitting) return;
+            submitting = true;
+            inventoryReady = false;
+            createReceiptButton.disabled = true;
+            inventoryStatus.textContent =
+                "Refreshing inventory before creating the receipt…";
+            setError("");
 
-        renderCartPage();
+            try {
+                inventory = await fetchInventory();
+                inventoryReady = true;
+                const lines = getCartLines(inventory);
+                if (lines.length === 0) {
+                    throw new Error("Your cart is empty.");
+                }
+                const issue = lines.map(lineIssue).find(Boolean);
+                if (issue) {
+                    renderCart();
+                    throw new Error(issue);
+                }
+
+                const totals = calculateTotals(lines);
+                const customerName =
+                    byId<HTMLInputElement>("custName").value.trim() ||
+                    "Walk-in";
+                const receiptId = `LOCAL-${Date.now()}`;
+                const date = new Intl.DateTimeFormat("en-PH", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                }).format(new Date());
+
+                byId("receiptNumber").textContent = receiptId;
+                byId("receiptDate").textContent = date;
+                byId("receiptCustomer").textContent = customerName;
+                byId("receiptPayment").textContent = selectedPayment;
+                byId("receiptSubtotal").textContent = money(totals.subtotal);
+                byId("receiptTax").textContent = money(totals.tax);
+                byId("receiptTotal").textContent = money(totals.total);
+
+                const receiptRows = byId<HTMLTableSectionElement>("receiptRows");
+                receiptRows.replaceChildren();
+                for (const line of lines) {
+                    const row = document.createElement("tr");
+                    const nameCell = document.createElement("td");
+                    const name = document.createElement("strong");
+                    const sku = document.createElement("small");
+                    name.textContent = line.product?.name ?? line.sku;
+                    sku.textContent = line.sku;
+                    nameCell.append(name, sku);
+
+                    const quantityCell = document.createElement("td");
+                    quantityCell.textContent = String(line.quantity);
+                    const totalCell = document.createElement("td");
+                    totalCell.textContent = money(
+                        (line.product?.price ?? 0) * line.quantity,
+                    );
+                    row.append(nameCell, quantityCell, totalCell);
+                    receiptRows.append(row);
+                }
+
+                try {
+                    localStorage.removeItem(CART_KEY);
+                } catch {
+                    setError(
+                        "Receipt created, but the browser could not clear the saved cart. Remove items before starting another cart.",
+                    );
+                }
+                checkoutPanel.hidden = true;
+                receiptPanel.hidden = false;
+                document.body.classList.add("receipt-ready");
+                inventoryStatus.textContent =
+                    "Local receipt created. No sale was recorded and server stock was not changed.";
+            } catch (cause) {
+                const message =
+                    cause instanceof Error
+                        ? cause.message
+                        : "Unable to create the local receipt.";
+                setError(message);
+                if (inventoryReady) renderCart();
+            } finally {
+                submitting = false;
+                if (!receiptPanel.hidden) {
+                    createReceiptButton.disabled = true;
+                } else if (inventoryReady) {
+                    renderCart();
+                }
+            }
+        }
+
+        function initializeCheckout() {
+            const page = document.querySelector(".checkout-shell");
+            if (!page || page.getAttribute("data-initialized") === "true") return;
+            page.setAttribute("data-initialized", "true");
+            document.body.classList.remove("receipt-ready");
+
+            byId<HTMLDivElement>("paymentOptions").addEventListener(
+                "click",
+                (event) => {
+                    const target = event.target;
+                    if (!(target instanceof HTMLButtonElement)) return;
+                    const payment = target.dataset.payment;
+                    if (!payment) return;
+                    selectedPayment = payment;
+                    for (const button of byId<HTMLDivElement>(
+                        "paymentOptions",
+                    ).querySelectorAll<HTMLButtonElement>(".pay-btn")) {
+                        const selected = button.dataset.payment === payment;
+                        button.classList.toggle("selected", selected);
+                        button.setAttribute("aria-pressed", String(selected));
+                    }
+                },
+            );
+
+            cartRows.addEventListener("change", (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLInputElement)) return;
+                const sku = target.dataset.sku;
+                if (!sku) return;
+
+                const quantity = Number(target.value);
+                if (
+                    !Number.isInteger(quantity) ||
+                    quantity < 1 ||
+                    quantity > Number(target.max)
+                ) {
+                    renderCart();
+                    setError("Enter a quantity within the available stock.");
+                    return;
+                }
+                try {
+                    const cart = readCart();
+                    cart[sku].qty = quantity;
+                    saveCart(cart);
+                    renderCart();
+                } catch (cause) {
+                    setError(
+                        cause instanceof Error
+                            ? cause.message
+                            : "Unable to update the cart.",
+                    );
+                }
+            });
+
+            cartRows.addEventListener("click", (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLButtonElement)) return;
+                const sku = target.dataset.removeSku;
+                if (!sku) return;
+                try {
+                    const cart = readCart();
+                    delete cart[sku];
+                    saveCart(cart);
+                    renderCart();
+                } catch (cause) {
+                    setError(
+                        cause instanceof Error
+                            ? cause.message
+                            : "Unable to remove the item from the cart.",
+                    );
+                }
+            });
+
+            byId<HTMLButtonElement>("createReceipt").addEventListener(
+                "click",
+                createLocalReceipt,
+            );
+            byId<HTMLButtonElement>("retryInventory").addEventListener(
+                "click",
+                loadInventory,
+            );
+            byId<HTMLButtonElement>("printReceipt").addEventListener(
+                "click",
+                () => window.print(),
+            );
+            window.addEventListener("storage", (event) => {
+                if (event.key === CART_KEY || event.key === null) renderCart();
+            });
+            void loadInventory();
+        }
+
+        document.addEventListener("astro:page-load", initializeCheckout);
+        initializeCheckout();
     </script>
+
+    <style>
+        .checkout-shell [hidden] {
+            display: none !important;
+        }
+
+        .checkout-shell {
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .checkout-back {
+            margin-bottom: 16px;
+        }
+
+        .checkout-note,
+        .checkout-status,
+        .checkout-error {
+            margin: 12px 0;
+            font-size: 14px;
+        }
+
+        .checkout-note,
+        .checkout-status,
+        .checkout-muted {
+            color: var(--text-muted);
+        }
+
+        .checkout-error {
+            color: var(--danger-red);
+        }
+
+        .checkout-main-column {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        .checkout-section-heading,
+        .checkout-total-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .checkout-section-heading {
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .checkout-section-heading h2,
+        .checkout-card-title {
+            font-size: 19px;
+        }
+
+        .checkout-card-title {
+            margin-bottom: 16px;
+        }
+
+        .checkout-table-wrap {
+            overflow-x: auto;
+        }
+
+        .checkout-table-wrap table,
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .checkout-table-wrap th,
+        .checkout-table-wrap td,
+        .receipt-table th,
+        .receipt-table td {
+            padding: 11px 8px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        .checkout-table-wrap th,
+        .receipt-table th {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .checkout-table-wrap td small,
+        .receipt-table td small {
+            display: block;
+            margin-top: 3px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        .checkout-empty {
+            padding: 24px 8px !important;
+            color: var(--text-muted);
+            text-align: center !important;
+        }
+
+        .checkout-line-total {
+            white-space: nowrap;
+            font-weight: 700;
+        }
+
+        .checkout-quantity {
+            width: 72px;
+            height: 36px;
+            padding: 4px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font: inherit;
+        }
+
+        .checkout-remove {
+            padding: 6px 8px;
+            border: 0;
+            background: transparent;
+            color: var(--danger-red);
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .checkout-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .checkout-input {
+            width: 100%;
+            background: var(--white);
+        }
+
+        .checkout-summary {
+            height: fit-content;
+            position: sticky;
+            top: 96px;
+        }
+
+        .checkout-total-row {
+            margin: 12px 0;
+            font-size: 14px;
+        }
+
+        .checkout-summary hr {
+            margin: 16px 0;
+            border: 0;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .checkout-grand-total {
+            align-items: baseline;
+            font-size: 17px;
+        }
+
+        .checkout-grand-total strong:last-child {
+            font-size: 24px;
+        }
+
+        .checkout-submit {
+            width: 100%;
+            justify-content: center;
+            margin-top: 12px;
+        }
+
+        .checkout-submit:disabled,
+        .checkout-summary button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .checkout-footnote {
+            margin-top: 14px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .receipt-card {
+            max-width: 720px;
+            margin: 24px auto;
+        }
+
+        .receipt-paper {
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        .receipt-paper h2,
+        .receipt-subtitle {
+            text-align: center;
+        }
+
+        .receipt-paper h2 {
+            font-size: 24px;
+        }
+
+        .receipt-subtitle {
+            margin-top: 4px;
+            color: var(--text-muted);
+        }
+
+        .receipt-details {
+            display: grid;
+            gap: 7px;
+            margin: 24px 0;
+            font-size: 13px;
+        }
+
+        .receipt-details > div,
+        .receipt-totals > div {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .receipt-details dt {
+            color: var(--text-muted);
+        }
+
+        .receipt-details dd {
+            text-align: right;
+        }
+
+        .receipt-table td {
+            font-size: 13px;
+        }
+
+        .receipt-table th:nth-child(n + 2),
+        .receipt-table td:nth-child(n + 2) {
+            text-align: right;
+        }
+
+        .receipt-totals {
+            display: grid;
+            gap: 10px;
+            margin-top: 18px;
+            font-size: 14px;
+        }
+
+        .receipt-grand-total {
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+            font-size: 18px;
+        }
+
+        .receipt-disclaimer {
+            margin-top: 24px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            font-size: 12px;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        .receipt-actions {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+        }
+
+        @media (max-width: 900px) {
+            .checkout-shell .grid-2-1 {
+                grid-template-columns: 1fr;
+            }
+
+            .checkout-summary {
+                position: static;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .pay-options {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .checkout-table-wrap th,
+            .checkout-table-wrap td {
+                padding: 9px 5px;
+                font-size: 12px;
+            }
+        }
+
+        @media print {
+            @page {
+                margin: 12mm;
+            }
+
+            body.receipt-ready {
+                display: block !important;
+                min-height: 0;
+                background: white;
+            }
+
+            body.receipt-ready .sidebar,
+            body.receipt-ready .topbar,
+            body.receipt-ready #checkoutPanel,
+            body.receipt-ready .checkout-shell > :not(#receiptPanel),
+            body.receipt-ready .receipt-actions {
+                display: none !important;
+            }
+
+            body.receipt-ready .main-wrapper,
+            body.receipt-ready .content-area {
+                display: block !important;
+                width: 100%;
+                height: auto;
+                margin: 0;
+                padding: 0;
+                overflow: visible;
+            }
+
+            body.receipt-ready #receiptPanel {
+                display: block !important;
+                width: 100%;
+                max-width: none;
+                margin: 0;
+                padding: 0;
+                border: 0;
+                box-shadow: none;
+            }
+
+            body.receipt-ready .receipt-paper {
+                max-width: none;
+            }
+        }
+    </style>
 </BaseLayout>

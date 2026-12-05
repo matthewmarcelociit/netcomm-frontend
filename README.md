@@ -40,13 +40,15 @@ All commands are run from the root of the project, from a terminal:
 
 ## Backend API
 
-The inventory page and POS catalog read products from the server's
+The inventory page, POS catalog, and checkout read products from the server's
 `GET /api/inventory` endpoint. By default, the frontend requests
 `http://192.168.0.102:6767/api`. To use another API URL, copy `.env.example` to
 `.env` and set `PUBLIC_API_URL` to the server's API base URL.
 
-The current server does not provide sales or order endpoints, so checkout is
-disabled and dashboard sales data is not connected.
+Checkout refreshes server stock and prices before creating a local receipt. It
+does not submit an order, record a sale, or update server stock. Use the
+receipt's Print / Save as PDF button to print from the browser or save a PDF.
+Dashboard sales data is not connected.
 
 ## 👀 Want to learn more?
 
