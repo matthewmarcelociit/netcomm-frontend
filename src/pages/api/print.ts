@@ -1,6 +1,9 @@
 import type { APIRoute } from "astro";
-import { ThermalPrinter, PrinterTypes } from "node-thermal-printer";
-import * as printerDriver from "@thiagoelg/node-printer";
+import ntp from "node-thermal-printer";
+
+// Clean CJS/ESM interop for Node 26
+const ThermalPrinter = ntp.ThermalPrinter ?? ntp.printer;
+const PrinterTypes = ntp.PrinterTypes ?? ntp.types;
 
 export const prerender = false;
 
@@ -22,18 +25,18 @@ export const POST: APIRoute = async ({ request }) => {
 
     const printer = new ThermalPrinter({
       type: PrinterTypes.EPSON,
-      interface: "printer:PT-210U",
-      driver: printerDriver,
+      interface: "\\\\localhost\\PT-210U",
       width: 32, // 58mm paper width for PT-210U
     });
 
     const isConnected = await printer.isPrinterConnected();
+
     if (!isConnected) {
-      const available = printerDriver.getPrinters().map((p) => p.name);
       return new Response(
         JSON.stringify({
           success: false,
-          error: `Printer "PT-210U" not found. Available printers: ${available.join(", ") || "None"}`,
+          error:
+            'Printer PT-210U not reachable at \\\\localhost\\PT-210U. Verify it is powered on, plugged in via USB, and shared as "PT-210U".',
         }),
         { status: 404, headers: { "Content-Type": "application/json" } },
       );
